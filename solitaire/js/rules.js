@@ -206,6 +206,20 @@
     return null;
   }
 
+  // Любой ход в дом, младшая карта первой. Осторожность, в отличие от safeHome, не нужна.
+  function toHome(s) {
+    if (s.g === 'spider') return null;
+    const G = GAMES[s.g];
+    let m = null;
+    for (const f of [...G.cols, ...G.cells, ...(s.g === 'klondike' ? [1] : [])]) {
+      const id = last(s.p[f]);
+      if (id === undefined) continue;
+      const to = G.homes[suit(s, id)];
+      if (canDrop(s, f, 1, to) && (!m || rank(id) < rank(last(s.p[m[0]])))) m = [f, 1, to];
+    }
+    return m;
+  }
+
   // Партия решается одними ходами в дом? Возвращает список ходов либо null.
   function finish(s0) {
     if (s0.g === 'spider' || won(s0)) return null;
@@ -214,13 +228,7 @@
     const s = clone(s0), out = [];
     let idle = 0;
     while (!won(s)) {
-      let m = null;
-      for (const f of [...G.cols, ...G.cells, ...(s.g === 'klondike' ? [1] : [])]) {
-        const id = last(s.p[f]);
-        if (id === undefined) continue;
-        const to = G.homes[suit(s, id)];
-        if (canDrop(s, f, 1, to) && (!m || rank(id) < rank(last(s.p[m[0]])))) m = [f, 1, to];
-      }
+      let m = toHome(s);
       if (m) idle = 0;
       else if (s.g === 'klondike' && canDraw(s) && ++idle < 60) m = DRAW;
       else return null;
@@ -317,7 +325,7 @@
 
   const api = {
     GAMES, DRAW, rank, suit, suitSet, last, deal, clone, apply, legal, canPick, canDrop, canDraw, isDraw, tail,
-    homeCount, won, replay, safeHome, finish, ideas, stockUseful, autoTarget, chained, capacity,
+    homeCount, won, replay, safeHome, toHome, finish, ideas, stockUseful, autoTarget, chained, capacity,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rules = api;

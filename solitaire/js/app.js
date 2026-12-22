@@ -156,6 +156,29 @@
     after();
   }
 
+  // Все карты, которые уже ложатся в дома, уходят туда одним ходом: отмена вернёт их разом.
+  function collect() {
+    if (table.busy || S.won) return;
+    let m = R.toHome(S.st);
+    if (!m) {
+      Sound.no();
+      if (cur === 'spider') toast('В «Пауке» готовый ряд уходит со стола сам.');
+      return;
+    }
+    hintRun++;
+    if (!S.counted) { S.counted = true; statOf(cur, S.mode).played++; }
+    S.redo = [];
+    plan = null;
+    const delays = new Map();
+    for (; m; m = R.toHome(S.st)) {
+      delays.set(R.last(S.st.p[m[0]]), delays.size * 0.09);
+      R.apply(S.st, m);
+      S.log.push([...m, delays.size > 1 ? 1 : 0]);
+    }
+    table.update(S.st, delays);
+    after();
+  }
+
   function win() {
     S.won = true;
     const st = statOf(cur, S.mode), fast = !st.time || S.time < st.time, few = !st.moves || S.st.n < st.moves;
@@ -287,11 +310,12 @@
   cv.addEventListener('pointerdown', e => {
     Sound.unlock();
     table.focus = null;
-    // Левая и правая кнопки мыши равноправны.
+    // Правая кнопка двигает карты как левая, а на пустом месте собирает всё в дома.
     if ((e.button !== 0 && e.button !== 2) || press || table.busy || !S || S.won) return;
-    const [x, y] = at(e), h = table.hit(x, y);
-    if (!h) return table.wake();
-    press = { ...h, x, y, id: e.pointerId, right: e.button === 2, drag: false, can: R.canPick(S.st, h.pile, h.idx) };
+    const [x, y] = at(e), h = table.hit(x, y), right = e.button === 2;
+    if (!h && !right) return table.wake();
+    const blank = right && (!h || (h.idx < 0 && R.GAMES[cur].types[h.pile] !== 'stock'));
+    press = { ...h, x, y, id: e.pointerId, right, blank, drag: false, can: !blank && R.canPick(S.st, h.pile, h.idx) };
     try { cv.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
     table.ghostFx = null;
     table.wake();
@@ -342,7 +366,7 @@
       return;
     }
     press = null;
-    if (!cancel) tap(p.pile, p.idx);
+    if (!cancel) p.blank ? collect() : tap(p.pile, p.idx);
   }
   cv.addEventListener('pointerup', e => release(e, false));
   cv.addEventListener('pointercancel', e => release(e, true));

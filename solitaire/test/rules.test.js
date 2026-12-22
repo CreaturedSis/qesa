@@ -85,6 +85,26 @@ test('Косынка: пересдача возвращает колоду в и
   }
 });
 
+test('сбор в дома: после него ни одна карта в дом не ложится', () => {
+  for (const [g, m] of modes) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = R.deal(g, m, seed);
+      for (let i = 0; i < 60; i++) {
+        const list = R.ideas(s);
+        if (!list.length) break;
+        R.apply(s, list[(seed + i * 5) % list.length].m);
+      }
+      if (g === 'spider') { assert.equal(R.toHome(s), null); continue; }
+      const before = R.homeCount(s);
+      let n = 0;
+      for (let mv; (mv = R.toHome(s)); n++) { assert.ok(R.legal(s, mv)); R.apply(s, mv); }
+      assert.equal(R.homeCount(s), before + n);
+      const G = R.GAMES[g];
+      for (const f of [...G.cols, ...G.cells]) for (const h of G.homes) assert.ok(!s.p[f].length || !R.canDrop(s, f, 1, h));
+    }
+  }
+});
+
 for (const [g, m] of modes.filter(([g, m]) => DEALS[g + m])) {
   test(`проверенные расклады решаются до конца: ${g} ${m}`, () => {
     const list = DEALS[g + m], width = DEALS.width[g + m];
