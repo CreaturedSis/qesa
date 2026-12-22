@@ -149,6 +149,25 @@ th { font-size: 14px; font-weight: 500; color: #6d5358; vertical-align: bottom; 
   header, footer { padding-block: 3px; }
   footer { flex-direction: row; }
 }
+/* Место под значок хостинга, 201 × 64 в правом нижнем углу. */
+.badge footer { padding-right: 212px; }
+@media (max-width: 1180px) {
+  .badge .acts button { padding: 0 13px; }
+  .badge .acts button span { display: none; }
+  .badge #b-finish span { display: inline; }
+  .badge footer dl { gap: 16px; }
+  .badge footer dl div { display: block; }
+  .badge footer dt { font-size: 13px; line-height: 1.2; }
+  .badge footer dd { line-height: 1.2; }
+}
+@media (max-width: 720px) and (min-height: 461px) {
+  .badge footer { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 14px 8px; }
+  .badge footer dl { order: 2; width: auto; height: 52px; align-items: center; justify-content: space-between; gap: 6px; padding: 0 194px 0 2px; white-space: nowrap; }
+  .badge footer dd { font-size: 16px; }
+  .badge .acts button { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 13px; }
+  .badge .acts button span { display: inline; }
+}
+@media (max-height: 460px) and (max-width: 760px) { .badge #b-finish span { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   *, ::backdrop { animation: none !important; transition: none !important; }
 }

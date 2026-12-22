@@ -530,6 +530,12 @@
     lag = setTimeout(() => table.resize(), 60);
   }).observe(cv);
 
+  // Бесплатный Netlify ставит в правый нижний угол свой значок: панель уступает ему место.
+  const badge = new ResizeObserver(([e]) => document.body.classList.toggle('badge', e.contentRect.width > 0));
+  const seekBadge = () => { const f = $('nl-badge-frame'); if (f) badge.observe(f); };
+  for (const el of [document.documentElement, document.body]) new MutationObserver(seekBadge).observe(el, { childList: true });
+  seekBadge();
+
   Sound.on = db.opt.sound;
   look();
   table.resize();
