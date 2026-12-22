@@ -258,7 +258,7 @@
 
   // ---------- мышь и касание ----------
   const cv = $('table');
-  let press = null;
+  let press = null, rightUp = -1e9;
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
   function draw() {
@@ -287,10 +287,11 @@
   cv.addEventListener('pointerdown', e => {
     Sound.unlock();
     table.focus = null;
-    if (e.button || press || table.busy || !S || S.won) return;
+    // Левая и правая кнопки мыши равноправны.
+    if ((e.button !== 0 && e.button !== 2) || press || table.busy || !S || S.won) return;
     const [x, y] = at(e), h = table.hit(x, y);
     if (!h) return table.wake();
-    press = { ...h, x, y, id: e.pointerId, drag: false, can: R.canPick(S.st, h.pile, h.idx) };
+    press = { ...h, x, y, id: e.pointerId, right: e.button === 2, drag: false, can: R.canPick(S.st, h.pile, h.idx) };
     try { cv.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
     table.ghostFx = null;
     table.wake();
@@ -332,6 +333,7 @@
   function release(e, cancel) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
+    if (p.right) rightUp = performance.now();
     if (p.drag) {
       const to = cancel ? -1 : target();
       press = null;
@@ -346,6 +348,8 @@
   cv.addEventListener('pointercancel', e => release(e, true));
   cv.addEventListener('pointerleave', () => { if (!press && table.hover >= 0) { table.hover = -1; table.wake(); } });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  // Карту могли отпустить правой кнопкой над шапкой или панелью: меню браузера не нужно и там.
+  addEventListener('contextmenu', e => { if (press?.right || performance.now() - rightUp < 300) e.preventDefault(); });
 
   table.on.land = (type, k) => {
     Sound.slap();
