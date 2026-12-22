@@ -415,6 +415,8 @@
     if (document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !S || e.altKey) return;
     const mod = e.ctrlKey || e.metaKey, onTable = e.target === cv || e.target === document.body;
     const run = fn => { e.preventDefault(); Sound.unlock(); fn(); };
+    // Удержание клавиши не должно раздавать колоду за колодой.
+    if (e.key === 'F2') return run(() => e.repeat || begin(cur, S.mode, e.shiftKey ? S.seed : pickSeed(cur, S.mode)));
     if (e.code === 'KeyZ') return run(e.shiftKey ? redo : undo);
     if (e.code === 'KeyY') return run(redo);
     if (mod) return;
