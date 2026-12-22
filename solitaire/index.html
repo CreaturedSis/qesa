@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пасьянсы на кошме</title>
+<meta name="claude:search" content="Карточная игра: пасьянсы Косынка (Klondike), Солитёр (FreeCell) и Паук (Spider) на одном столе. Карты перетаскивают или отправляют нажатием, есть подсказка, отмена, номера раскладов и статистика. Стол нарисован как войлочный ковёр шырдак, фигуры одеты в кыргызские костюмы. Другие названия: солитер, косынка, паук, solitaire.">
+<meta name="description" content="Косынка, Солитёр и Паук с живой анимацией карт. Играйте в браузере без регистрации.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#34080f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Crect x='-60' y='-60' width='120' height='120' rx='26' fill='%238e2635'/%3E%3Cpath transform='scale(.82)' fill='%23fbf6ec' d='M0-50C8-32 45-14 45 13C45 32 24 40 7 25C8 36 13 44 21 49L-21 49C-13 44-8 36-7 25C-24 40-45 32-45 13C-45-14-8-32 0-50Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Yeseva+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Пасьянсы на кошме</h1>
+  <nav aria-label="Выбор пасьянса">
+    <a href="#kosynka" data-game="klondike">Косынка</a>
+    <a href="#soliter" data-game="freecell">Солитёр</a>
+    <a href="#pauk" data-game="spider">Паук</a>
+  </nav>
+  <div class="tools">
+    <button type="button" id="b-stats" aria-label="Статистика"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></button>
+    <button type="button" id="b-rules" aria-label="Правила"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18.5v.1"/></svg></button>
+    <button type="button" id="b-look" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <canvas id="table" tabindex="0" role="application" aria-label="Карточный стол. Стрелками выбирайте карту, клавишей Enter делайте ход." aria-describedby="say"></canvas>
+  <p id="say" class="unseen" aria-live="polite"></p>
+  <p id="toast" role="status" hidden></p>
+  <section id="win" hidden aria-labelledby="win-t">
+    <h2 id="win-t">Пасьянс сошёлся</h2>
+    <dl id="win-d"></dl>
+    <button type="button" id="b-again" class="main">Новая игра</button>
+  </section>
+</main>
+
+<footer>
+  <dl>
+    <div><dt>Время</dt><dd id="s-time">0:00</dd></div>
+    <div><dt>Ходы</dt><dd id="s-moves">0</dd></div>
+    <div><dt id="s-name">Счёт</dt><dd id="s-score">0</dd></div>
+  </dl>
+  <div class="acts">
+    <button type="button" id="b-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Новая</span></button>
+    <button type="button" id="b-undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4.5 11H14a5.5 5.5 0 0 1 0 11h-2" transform="translate(0 -2)"/></svg><span>Отменить</span></button>
+    <button type="button" id="b-redo"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M19.5 11H10a5.5 5.5 0 0 0 0 11h2" transform="translate(0 -2)"/></svg><span>Вернуть</span></button>
+    <button type="button" id="b-hint"><svg viewBox="0 0 24 24"><path d="M9.5 17.5h5M10.5 21h3M8.7 14.5A6 6 0 1 1 15.3 14.5c-.6.5-.8 1.3-.8 3h-5c0-1.7-.2-2.5-.8-3Z"/></svg><span>Подсказка</span></button>
+    <button type="button" id="b-finish" class="main" hidden><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>Собрать</span></button>
+  </div>
+</footer>
+
+<dialog id="d-new" aria-labelledby="new-t">
+  <form method="dialog" id="f-new">
+    <h2 id="new-t">Новая игра</h2>
+    <fieldset id="modes"><legend></legend><div class="pick"></div></fieldset>
+    <label for="seed">Номер расклада</label>
+    <input id="seed" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="случайный">
+    <p id="seed-n"></p>
+    <div class="row">
+      <button type="submit" class="main" value="deal">Раздать</button>
+      <button type="submit" value="again" id="b-restart">Начать этот заново</button>
+    </div>
+  </form>
+  <button type="button" class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<dialog id="d-look" aria-labelledby="look-t">
+  <h2 id="look-t">Настройки</h2>
+  <fieldset><legend>Кошма</legend><div class="pick" id="cloths"></div></fieldset>
+  <fieldset><legend>Рубашка</legend><div class="pick" id="backs"></div></fieldset>
+  <fieldset><legend>Буквы на картах</legend><div class="pick" id="letters"></div></fieldset>
+  <label class="flag"><input type="checkbox" id="o-four"><span>Четыре цвета мастей</span></label>
+  <label class="flag"><input type="checkbox" id="o-auto"><span>Убирать в дом карты, которые уже не пригодятся</span></label>
+  <label class="flag"><input type="checkbox" id="o-sound"><span>Звук</span></label>
+  <button type="button" class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<dialog id="d-rules" aria-labelledby="rules-t">
+  <h2 id="rules-t">Правила</h2>
+  <div data-rules="klondike">
+    <p>Соберите четыре масти в дома справа вверху, от туза до короля.</p>
+    <p>В столбцах кладите карту на старшую другого цвета: красную девятку на чёрную десятку. Открытую стопку можно переносить целиком или частью. Пустой столбец занимает только король.</p>
+    <p>Нажмите на колоду, чтобы открыть одну или три карты. Когда колода кончится, нажмите ещё раз, и она перевернётся. Число пересдач не ограничено.</p>
+    <p>Карта в доме приносит 10 очков, ход из колоды в столбец и открытая рубашка по 5. Возврат карты из дома стоит 15.</p>
+  </div>
+  <div data-rules="freecell">
+    <p>Все 52 карты лежат лицом вверх. Соберите масти в дома справа, от туза до короля.</p>
+    <p>В столбцах кладите карту на старшую другого цвета. Четыре ячейки слева держат по одной карте, пустой столбец принимает любую.</p>
+    <p>Стопку игра переносит через свободные ячейки, поэтому её длина ограничена: пять карт при четырёх пустых ячейках, а каждый пустой столбец удваивает предел.</p>
+    <p>Номера раскладов до 32000 совпадают с «Солитёром» из Windows.</p>
+  </div>
+  <div data-rules="spider">
+    <p>Соберите восемь рядов от короля до туза в одну масть. Готовый ряд сам уходит со стола.</p>
+    <p>Карту можно положить на старшую любой масти, но переносить вместе получится только карты одной масти подряд. Пустой столбец принимает любую карту.</p>
+    <p>Нажмите на колоду, чтобы добавить по карте в каждый столбец. Пока есть пустой столбец, раздача закрыта.</p>
+    <p>Игра начинается с 500 очков: каждый ход отнимает одно, собранный ряд приносит 100.</p>
+  </div>
+  <h3>Управление</h3>
+  <p>Перетащите карту или нажмите на неё, и она сама найдёт место. На клавиатуре: стрелки выбирают карту, Enter делает ход, D открывает колоду, Z отменяет, Y возвращает, H подсказывает, N начинает новую игру.</p>
+  <button type="button" class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<dialog id="d-stats" aria-labelledby="stats-t">
+  <h2 id="stats-t">Статистика</h2>
+  <table>
+    <thead><tr><th>Пасьянс</th><th>Побед</th><th>Серия</th><th>Лучшее время</th></tr></thead>
+    <tbody id="stats"></tbody>
+  </table>
+  <p>Результаты хранятся в этом браузере.</p>
+  <button type="button" class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<script src="js/rules.js"></script>
+<script src="js/deals.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/table.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
